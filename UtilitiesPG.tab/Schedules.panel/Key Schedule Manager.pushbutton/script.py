@@ -20,6 +20,7 @@ Interactive Key Schedule Manager powered by WebView2.
 ________________________________________________________________
 Author: Jos3PG"""
 
+import traceback
 from pyrevit import revit, forms, coreutils
 from revit_queries.key_schedules import get_all_key_schedules
 from key_schedule_manager.ui import KeyScheduleManagerWindow
@@ -30,7 +31,7 @@ doc = revit.doc
 
 def main():
     if not doc:
-        forms.alert("No se encontró un documento activo de Revit.", warn=True)
+        forms.alert("No se encontró un documento activo de Revit.", warn_icon=True)
         return
 
     try:
@@ -41,7 +42,7 @@ def main():
                 "Crea primero una Key Schedule en Revit (Vista > Tablas de planificación > Claves de tabla) "
                 "para poder gestionarla con esta herramienta.",
                 title="Key Schedule Manager",
-                warn=True
+                warn_icon=True
             )
             return
 
@@ -49,11 +50,11 @@ def main():
         window.ShowDialog()
 
     except Exception as ex:
-        logger.error("Error ejecutando Key Schedule Manager: {}".format(ex))
+        logger.error("Error ejecutando Key Schedule Manager: {}\n{}".format(ex, traceback.format_exc()))
         forms.alert(
             "Ocurrió un error inesperado al abrir Key Schedule Manager:\n{}".format(ex),
             title="Key Schedule Manager - Error",
-            error=True
+            warn_icon=True
         )
 
 
