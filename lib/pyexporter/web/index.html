@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyExporter — Batch Exporter</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <!-- HEADER -->
+        <header class="top-header">
+            <div class="brand-area">
+                <div class="brand-badge">PX</div>
+                <div>
+                    <h1 class="app-title">PyExporter <span class="ver-tag">Revit 2022+</span></h1>
+                    <div class="app-subtitle" id="lblModelInfo">Conectando con Revit...</div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div class="kpi-strip">
+                    <span class="kpi-pill">Seleccionados: <strong id="kpiSelected">0</strong></span>
+                    <span class="kpi-pill">Formatos: <strong id="kpiFormats">PDF</strong></span>
+                    <span class="kpi-pill kpi-pill-accent">Archivos en cola: <strong id="kpiQueue">0</strong></span>
+                </div>
+
+                <div class="profile-group">
+                    <select id="selExportProfile" class="input-control select-sm dark-select" title="Cargar perfil completo guardado">
+                        <option value="">Perfiles guardados...</option>
+                    </select>
+                    <button id="btnSaveProfile" class="btn btn-header btn-sm" title="Guardar configuración actual como perfil">Guardar Perfil</button>
+                    <button id="btnImportJson" class="btn btn-header btn-sm" title="Importar configuración desde archivo JSON">Importar</button>
+                    <button id="btnExportJson" class="btn btn-header btn-sm" title="Exportar configuración a archivo JSON">Exportar JSON</button>
+                </div>
+
+                <span class="header-sep"></span>
+                <button id="btnRefresh" class="btn btn-header btn-sm">Recargar</button>
+                <button id="btnClose" class="btn btn-secondary-dark btn-sm">Cerrar</button>
+            </div>
+        </header>
+
+        <!-- 3 MAIN TABS NAVIGATION -->
+        <nav class="main-tabs-bar">
+            <button class="main-tab active" data-tab="selection" id="tabBtnSelection">
+                <span class="tab-step">1</span>
+                <span>Selección</span>
+                <span class="tab-badge" id="badgeTabSelection">0</span>
+            </button>
+            <button class="main-tab" data-tab="format" id="tabBtnFormat">
+                <span class="tab-step">2</span>
+                <span>Formato</span>
+                <span class="tab-badge" id="badgeTabFormat">PDF</span>
+            </button>
+            <button class="main-tab" data-tab="export" id="tabBtnExport">
+                <span class="tab-step">3</span>
+                <span>Exportar</span>
+                <span class="tab-badge" id="badgeTabExport">0</span>
+            </button>
+        </nav>
+
+        <!-- MAIN TAB CONTENT -->
+        <main class="tabs-viewport">
+            <!-- ============================================================ -->
+            <!-- PESTAÑA 1: SELECCIÓN                                         -->
+            <!-- ============================================================ -->
+            <section class="tab-pane active" id="paneSelection">
+                <!-- Barra de Control: Modo, Sets y Columnas -->
+                <div class="panel-toolbar">
+                    <div class="toolbar-group">
+                        <span class="group-label">Mostrar:</span>
+                        <div class="segmented-control" id="modeSwitch">
+                            <button class="seg-btn active" data-mode="sheet">Planos</button>
+                            <button class="seg-btn" data-mode="view">Vistas</button>
+                            <button class="seg-btn" data-mode="both">Ambos</button>
+                        </div>
+                        <label class="checkbox-label" title="Mostrar planos sin cajetín / placeholders">
+                            <input type="checkbox" id="chkIncludePlaceholders">
+                            Placeholders
+                        </label>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <span class="group-label">Sets:</span>
+                        <select id="selSelectionSet" class="input-control select-sm" style="min-width: 210px;">
+                            <option value="">-- Seleccionar Set --</option>
+                        </select>
+                        <button id="btnLoadSet" class="btn btn-secondary btn-sm">Cargar</button>
+                        <button id="btnOpenSaveSetModal" class="btn btn-primary-outline btn-sm">Guardar Set...</button>
+                        <button id="btnDeleteSet" class="btn btn-danger-outline btn-sm" title="Eliminar el Set seleccionado">Eliminar</button>
+                    </div>
+
+                    <div class="toolbar-group">
+                        <button id="btnCheckVisible" class="btn btn-secondary btn-sm">Marcar visibles</button>
+                        <button id="btnUncheckAll" class="btn btn-secondary btn-sm">Desmarcar</button>
+                        <button id="btnInvertSelection" class="btn btn-ghost btn-sm">Invertir</button>
+                        <label class="checkbox-label pill-toggle" id="lblOnlyCheckedToggle" title="Filtrar la tabla para ver solo los planos/vistas marcados">
+                            <input type="checkbox" id="chkOnlyChecked">
+                            Solo marcados (<span id="lblOnlyCheckedCount">0</span>)
+                        </label>
+                        <button id="btnClearColumnFilters" class="btn btn-ghost btn-sm hidden">Limpiar filtros</button>
+                        <div class="dropdown-wrap">
+                            <button id="btnToggleColumnsMenu" class="btn btn-secondary btn-sm">+ Columnas</button>
+                            <div class="popover-menu hidden" id="columnsMenuPopover">
+                                <div class="popover-head">
+                                    <strong>Columnas visibles en tabla</strong>
+                                    <input type="text" id="txtSearchColumns" class="input-control input-xs" placeholder="Buscar parámetro...">
+                                </div>
+                                <div class="popover-list" id="columnsMenuList"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Constructor de Nombre Personalizado -->
+                <div class="naming-studio" id="namingStudio">
+                    <div class="naming-studio-header">
+                        <div class="naming-title-area">
+                            <button id="btnToggleNamingStudio" class="btn-collapse" title="Mostrar/Ocultar constructor">▾</button>
+                            <strong>Constructor de Nombre Personalizado</strong>
+                            <span class="formula-preview-pill" id="lblFormulaPreview">[Sheet Number]-[Sheet Name]</span>
+                        </div>
+                        <div class="naming-preset-actions">
+                            <select id="selNamingPreset" class="input-control select-xs" style="min-width: 200px;">
+                                <option value="">Cargar fórmula guardada...</option>
+                            </select>
+                            <button id="btnSaveNamingPreset" class="btn btn-secondary btn-xs">Guardar Fórmula</button>
+                        </div>
+                    </div>
+
+                    <div class="naming-studio-body" id="namingStudioBody">
+                        <div class="naming-add-bar">
+                            <select id="selTokenSource" class="input-control select-xs">
+                                <option value="element">Parámetro de Plano / Vista</option>
+                                <option value="project">Información de Proyecto</option>
+                                <option value="system">Token de Sistema</option>
+                                <option value="text">Texto Fijo</option>
+                            </select>
+                            <select id="selTokenParam" class="input-control select-xs" style="min-width: 220px;"></select>
+                            <input type="text" id="txtTokenCustom" class="input-control input-xs hidden" placeholder="Escribe texto fijo (ej. ARQ)..." style="width: 180px;">
+                            <button id="btnAddNamingToken" class="btn btn-primary btn-xs">+ Añadir Campo</button>
+                            <span class="hint-text">Edita Prefijo, Sufijo, Separador o arrastra los bloques para cambiar el orden.</span>
+                        </div>
+                        <div class="naming-tokens-strip" id="namingTokensStrip"></div>
+                    </div>
+                </div>
+
+                <!-- Tabla Interactiva con Búsqueda/Filtro en Cabeceras -->
+                <div class="table-container" id="selectionTableContainer">
+                    <table class="data-grid" id="selectionGrid">
+                        <thead id="selectionThead"></thead>
+                        <tbody id="selectionTbody"></tbody>
+                    </table>
+                </div>
+
+                <!-- Footer de Pestaña 1 -->
+                <div class="pane-footer">
+                    <div class="pane-footer-info" id="lblSelectionStats">Mostrando 0 de 0 elementos</div>
+                    <div class="pane-footer-actions">
+                        <button class="btn btn-primary btn-sm" id="btnGoToFormat">Siguiente: Configurar Formato →</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================ -->
+            <!-- PESTAÑA 2: FORMATO (PDF, DWG y DXF, Imagen)                   -->
+            <!-- ============================================================ -->
+            <section class="tab-pane" id="paneFormat">
+                <div class="format-grid">
+                    <!-- TARJETA 1: PDF NATIVO REVIT 2022+ -->
+                    <div class="format-card" id="cardPdf">
+                        <div class="format-card-header">
+                            <label class="toggle-title">
+                                <input type="checkbox" id="chkPdfEnabled" checked>
+                                <span class="fmt-pill fmt-pdf">PDF</span>
+                                <span>Adobe PDF (Motor Nativo Revit 2022+)</span>
+                            </label>
+                        </div>
+                        <div class="format-card-body" id="bodyPdf">
+                            <div class="form-section-title">Papel, Orientación y Escala</div>
+                            <div class="form-grid-2">
+                                <label class="field-lbl">Tamaño de Papel
+                                    <select id="selPdfPaperSize" class="input-control select-sm">
+                                        <option value="Auto">Auto (Detectar por Carátula)</option>
+                                        <option value="Default">Default (Revit Fit)</option>
+                                        <option value="ISO_A0">ISO A0 (1189 x 841 mm)</option>
+                                        <option value="ISO_A1">ISO A1 (841 x 594 mm)</option>
+                                        <option value="ISO_A2">ISO A2 (594 x 420 mm)</option>
+                                        <option value="ISO_A3">ISO A3 (420 x 297 mm)</option>
+                                        <option value="ISO_A4">ISO A4 (297 x 210 mm)</option>
+                                        <option value="ANSI_A">ANSI A (Letter)</option>
+                                        <option value="ANSI_B">ANSI B (Tabloid)</option>
+                                        <option value="ANSI_C">ANSI C</option>
+                                        <option value="ANSI_D">ANSI D</option>
+                                        <option value="ANSI_E">ANSI E</option>
+                                        <option value="ARCH_D">ARCH D</option>
+                                        <option value="ARCH_E">ARCH E</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Orientación
+                                    <select id="selPdfOrientation" class="input-control select-sm">
+                                        <option value="Auto">Auto (Según Carátula)</option>
+                                        <option value="Landscape">Horizontal (Landscape)</option>
+                                        <option value="Portrait">Vertical (Portrait)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Colocación
+                                    <select id="selPdfPlacement" class="input-control select-sm">
+                                        <option value="Center">Centrado (Center)</option>
+                                        <option value="Offset">Desfase desde esquina (Offset)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Modo de Zoom
+                                    <select id="selPdfZoomMode" class="input-control select-sm">
+                                        <option value="Zoom">Zoom 100% (Escala real)</option>
+                                        <option value="FitToPage">Ajustar a página (Fit to Page)</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="form-grid-3" id="rowPdfOffsets">
+                                <label class="field-lbl">Offset X (mm)
+                                    <input type="number" id="numPdfOffsetX" class="input-control input-sm" value="0" step="1">
+                                </label>
+                                <label class="field-lbl">Offset Y (mm)
+                                    <input type="number" id="numPdfOffsetY" class="input-control input-sm" value="0" step="1">
+                                </label>
+                                <label class="field-lbl">Zoom (%)
+                                    <input type="number" id="numPdfZoomPct" class="input-control input-sm" value="100" min="1" max="1000">
+                                </label>
+                            </div>
+
+                            <div class="form-section-title">Apariencia y Calidad Gráfica</div>
+                            <div class="form-grid-3">
+                                <label class="field-lbl">Procesamiento
+                                    <select id="selPdfProcessing" class="input-control select-sm">
+                                        <option value="Vector">Vectorial (Vector)</option>
+                                        <option value="Raster">Ráster (Raster)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Calidad Ráster
+                                    <select id="selPdfRasterQuality" class="input-control select-sm">
+                                        <option value="Low">Low (72 DPI)</option>
+                                        <option value="Medium">Medium (150 DPI)</option>
+                                        <option value="High" selected>High (300 DPI)</option>
+                                        <option value="Presentation">Presentation (600 DPI)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Colores
+                                    <select id="selPdfColorDepth" class="input-control select-sm">
+                                        <option value="Color">Color</option>
+                                        <option value="GrayScale">Escala de Grises</option>
+                                        <option value="BlackLine">Líneas Negras (B/N)</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="form-section-title">Opciones de Visibilidad (ProSheets)</div>
+                            <div class="checks-grid-2">
+                                <label class="checkbox-label" title="Oculta temporalmente durante la exportación los elementos de dibujo/anotación fuera del cajetín sin modificar el modelo"><input type="checkbox" id="chkPdfCropToTitleblock" checked> Ignorar elementos fuera de formato</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfHideRefPlanes" checked> Ocultar planos ref./trabajo</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfHideUnrefTags" checked> Ocultar etiquetas sin ref.</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfHideScopeBoxes" checked> Ocultar Scope Boxes</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfHideCrop" checked> Ocultar contornos de recorte</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfReplaceHalftone"> Tramado por líneas finas</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfLinksBlue"> Ver vínculos en azul</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfMaskCoincident"> Enmascarar líneas coincidentes</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkPdfStopOnError"> Detener al primer error</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TARJETA 2: DWG Y DXF -->
+                    <div class="format-card" id="cardCad">
+                        <div class="format-card-header cad-dual-header">
+                            <label class="toggle-title">
+                                <input type="checkbox" id="chkDwgEnabled">
+                                <span class="fmt-pill fmt-dwg">DWG</span>
+                                <span>AutoCAD DWG</span>
+                            </label>
+                            <label class="toggle-title">
+                                <input type="checkbox" id="chkDxfEnabled">
+                                <span class="fmt-pill fmt-dxf">DXF</span>
+                                <span>AutoCAD DXF</span>
+                            </label>
+                        </div>
+                        <div class="format-card-body" id="bodyCad">
+                            <div class="form-section-title">Configuración Base en Revit</div>
+                            <label class="field-lbl">Export Setup del Proyecto (ExportDWGSettings)
+                                <select id="selCadSetup" class="input-control select-sm">
+                                    <option value="">&lt;Configuración por defecto en sesión&gt;</option>
+                                </select>
+                            </label>
+
+                            <div class="form-section-title">Parámetros CAD (Overrides ProSheets)</div>
+                            <div class="form-grid-2">
+                                <label class="field-lbl">Versión de AutoCAD
+                                    <select id="selCadVersion" class="input-control select-sm">
+                                        <option value="ACAD2018">AutoCAD 2018 (DWG/DXF)</option>
+                                        <option value="ACAD2013">AutoCAD 2013</option>
+                                        <option value="ACAD2010">AutoCAD 2010</option>
+                                        <option value="ACAD2007">AutoCAD 2007</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Unidades de Destino
+                                    <select id="selCadUnits" class="input-control select-sm">
+                                        <option value="UseSetup">Usar las del Setup</option>
+                                        <option value="Default">Default (Revit)</option>
+                                        <option value="Millimeter">Milímetros (mm)</option>
+                                        <option value="Centimeter">Centímetros (cm)</option>
+                                        <option value="Meter">Metros (m)</option>
+                                        <option value="Inch">Pulgadas (in)</option>
+                                        <option value="Foot">Pies (ft)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Base de Coordenadas
+                                    <select id="selCadCoords" class="input-control select-sm">
+                                        <option value="Internal">Origen Interno del Proyecto</option>
+                                        <option value="Shared">Coordenadas Compartidas (Shared)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Modo de Colores
+                                    <select id="selCadColors" class="input-control select-sm">
+                                        <option value="IndexColors">Index Colors (255 AutoCAD)</option>
+                                        <option value="TrueColor">True Color (RGB por objeto)</option>
+                                        <option value="SpecifiedInView">Según vista (True Color)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Exportar Sólidos 3D como
+                                    <select id="selCadSolids" class="input-control select-sm">
+                                        <option value="Polymesh">Malla Poligonal (Polymesh)</option>
+                                        <option value="ACIS">Sólidos ACIS</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Vistas en Planos y Vínculos
+                                    <select id="selCadMerged" class="input-control select-sm">
+                                        <option value="true">Fusionar en un archivo (Bind)</option>
+                                        <option value="false">Exportar como Referencias (XRefs)</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="form-section-title">Limpieza y Visibilidad CAD</div>
+                            <div class="checks-grid-2">
+                                <label class="checkbox-label"><input type="checkbox" id="chkCadHideScopeBoxes" checked> Ocultar Scope Boxes</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkCadHideRefPlanes" checked> Ocultar planos de ref.</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkCadHideUnrefTags" checked> Ocultar etiquetas sin ref.</label>
+                                <label class="checkbox-label"><input type="checkbox" id="chkCadCleanPcp" checked> Eliminar archivos .pcp</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TARJETA 3: IMAGEN -->
+                    <div class="format-card" id="cardImg">
+                        <div class="format-card-header">
+                            <label class="toggle-title">
+                                <input type="checkbox" id="chkImgEnabled">
+                                <span class="fmt-pill fmt-img">IMG</span>
+                                <span>Imagen (PNG, JPEG, TIFF, BMP)</span>
+                            </label>
+                        </div>
+                        <div class="format-card-body" id="bodyImg">
+                            <div class="form-section-title">Formato y Compresión</div>
+                            <label class="field-lbl">Tipo de Archivo de Imagen
+                                <select id="selImgFileType" class="input-control select-sm">
+                                    <option value="PNG">PNG (Sin pérdida / Alta nitidez)</option>
+                                    <option value="JPEGLossless">JPEG — Calidad Máxima (Lossless)</option>
+                                    <option value="JPEGMedium">JPEG — Calidad Media</option>
+                                    <option value="JPEGSmallest">JPEG — Compacto (Menor peso)</option>
+                                    <option value="TIFF">TIFF (Alta resolución editorial)</option>
+                                    <option value="BMP">BMP (Mapa de bits)</option>
+                                </select>
+                            </label>
+
+                            <div class="form-section-title">Dimensionado y Resolución</div>
+                            <div class="form-grid-2">
+                                <label class="field-lbl">Modo de Escala
+                                    <select id="selImgZoomMode" class="input-control select-sm">
+                                        <option value="FitToPage">Ajustar a Píxeles (Fit to)</option>
+                                        <option value="Zoom">Zoom Porcentual (%)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Resolución (DPI)
+                                    <select id="selImgResolution" class="input-control select-sm">
+                                        <option value="DPI_72">72 DPI (Pantalla / Web)</option>
+                                        <option value="DPI_150" selected>150 DPI (Estándar)</option>
+                                        <option value="DPI_300">300 DPI (Alta Calidad)</option>
+                                        <option value="DPI_600">600 DPI (Presentación)</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="form-grid-3">
+                                <label class="field-lbl">Tamaño en Píxeles
+                                    <input type="number" id="numImgPixels" class="input-control input-sm" value="2400" min="100" max="16000" step="100">
+                                </label>
+                                <label class="field-lbl">Dirección Fit
+                                    <select id="selImgFitDir" class="input-control select-sm">
+                                        <option value="Horizontal">Horizontal (Ancho)</option>
+                                        <option value="Vertical">Vertical (Alto)</option>
+                                    </select>
+                                </label>
+                                <label class="field-lbl">Zoom (%)
+                                    <input type="number" id="numImgZoomPct" class="input-control input-sm" value="100" min="1" max="100">
+                                </label>
+                            </div>
+
+                            <div class="info-callout">
+                                Las imágenes exportadas se renombrarán automáticamente eliminando los sufijos nativos de Revit para coincidir exactamente con tu regla de nombre personalizado.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pane-footer">
+                    <button class="btn btn-secondary btn-sm" id="btnBackToSelection">← Volver a Selección</button>
+                    <button class="btn btn-primary btn-sm" id="btnGoToExport">Siguiente: Previsualizar y Exportar →</button>
+                </div>
+            </section>
+
+            <!-- ============================================================ -->
+            <!-- PESTAÑA 3: EXPORTAR                                          -->
+            <!-- ============================================================ -->
+            <section class="tab-pane" id="paneExport">
+                <!-- Barra de Ruta y Subcarpetas -->
+                <div class="export-path-bar">
+                    <div class="path-field-group">
+                        <label class="field-lbl-inline">Ruta de Destino:</label>
+                        <input type="text" id="txtOutputDir" class="input-control input-sm" style="flex: 1;" placeholder="Selecciona carpeta de exportación...">
+                        <button id="btnBrowseFolder" class="btn btn-secondary btn-sm">Examinar...</button>
+                        <select id="selRecentPaths" class="input-control select-sm" style="max-width: 190px;" title="Rutas recientes">
+                            <option value="">Recientes...</option>
+                        </select>
+                    </div>
+
+                    <div class="path-options-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chkSubfolderByFormat" checked>
+                            Subcarpetas por Formato (/PDF, /DWG...)
+                        </label>
+                        <label class="field-lbl-inline">Subcarpeta por Parámetro:
+                            <select id="selSubfolderParam" class="input-control select-xs" style="min-width: 150px;">
+                                <option value="">(Ninguna)</option>
+                            </select>
+                        </label>
+                        <label class="field-lbl-inline">Si existe:
+                            <select id="selOverwritePolicy" class="input-control select-xs">
+                                <option value="overwrite">Sobrescribir</option>
+                                <option value="increment">Añadir sufijo (_1)</option>
+                                <option value="skip">Omitir</option>
+                            </select>
+                        </label>
+                        <label class="checkbox-label pill-toggle" id="lblExportCombineToggle" title="Unir todos los elementos seleccionados en un único archivo PDF multipágina">
+                            <input type="checkbox" id="chkExportCombinePdf">
+                            Unir en 1 único PDF
+                        </label>
+                        <input type="text" id="txtExportCombinedName" class="input-control input-xs hidden" value="PyExporter_Entrega_Combinada" placeholder="Nombre del archivo unido..." style="width: 195px;" title="Nombre del PDF único combinado">
+                        <button id="btnRefreshManifest" class="btn btn-primary-outline btn-xs">Actualizar Previsualización</button>
+                    </div>
+                </div>
+
+                <!-- Previsualizador Dual (Cola + Visor Gráfico) -->
+                <div class="export-split-workspace" id="exportSplitWorkspace">
+                    <!-- Panel Izquierdo: Cola exacta de archivos -->
+                    <div class="manifest-panel" id="manifestPanel">
+                        <div class="subpanel-header">
+                            <div>
+                                <strong>Previsualización de Cola de Exportación</strong>
+                                <span class="muted-text" id="lblManifestSummary">0 archivos planificados</span>
+                            </div>
+                            <span class="warn-pill hidden" id="lblManifestWarnings">0 avisos</span>
+                        </div>
+                        <div class="table-container manifest-table-wrap">
+                            <table class="data-grid" id="manifestTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 36px;">#</th>
+                                        <th style="width: 60px;">Fmt</th>
+                                        <th style="width: 110px;">Número</th>
+                                        <th>Nombre Elemento</th>
+                                        <th style="width: 135px;">Papel</th>
+                                        <th>Archivo Final y Subcarpeta</th>
+                                        <th style="width: 125px;">Estado / Avisos</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="manifestTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="split-resizer" id="exportSplitResizer" title="Arrastrar para ajustar ancho"></div>
+
+                    <!-- Panel Derecho: Previsualizador Visual del Plano/Vista -->
+                    <div class="preview-panel" id="previewPanel">
+                        <div class="subpanel-header">
+                            <strong>Previsualizador de Plano / Vista</strong>
+                            <div class="preview-controls">
+                                <button id="btnRenderThumbnail" class="btn btn-primary-outline btn-xs" disabled>Renderizar Miniatura Real</button>
+                            </div>
+                        </div>
+                        <div class="preview-meta-card" id="previewMetaCard">
+                            <div class="muted-text">Haz clic en cualquier fila de la cola para inspeccionar su formato y disposición.</div>
+                        </div>
+                        <div class="preview-canvas-stage" id="previewStage">
+                            <canvas id="sheetPreviewCanvas"></canvas>
+                            <img id="sheetThumbnailImg" class="hidden" alt="Miniatura de Revit">
+                            <div class="preview-loader hidden" id="previewLoader">Renderizando miniatura desde Revit...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de Ejecución, Progreso y Reporte -->
+                <div class="export-exec-footer">
+                    <div class="progress-area">
+                        <div class="progress-top">
+                            <span id="lblExportStatus">Listo para exportar.</span>
+                            <span id="lblExportPercent">0%</span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill" id="progressBarFill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="exec-actions">
+                        <label class="checkbox-label" title="Guardar automáticamente el reporte CSV en la carpeta de destino al terminar">
+                            <input type="checkbox" id="chkAutoSaveReport">
+                            Auto-guardar reporte CSV
+                        </label>
+                        <button id="btnOpenFolder" class="btn btn-secondary btn-sm">Abrir Carpeta</button>
+                        <button id="btnSaveReport" class="btn btn-secondary btn-sm" disabled>Salvar Reporte...</button>
+                        <button id="btnBackToFormat" class="btn btn-ghost btn-sm">← Formato</button>
+                        <button id="btnRunExport" class="btn btn-primary btn-md">Exportar Lote</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODAL: GUARDAR SET (REVIT O JSON) -->
+    <div class="modal-backdrop hidden" id="modalSaveSet">
+        <div class="modal-card">
+            <div class="modal-header">
+                <strong>Guardar Set de Selección</strong>
+                <button class="btn-icon-close" id="btnCloseSaveSetModal">×</button>
+            </div>
+            <div class="modal-body">
+                <label class="field-lbl">Nombre del Set
+                    <input type="text" id="txtSaveSetName" class="input-control input-sm" placeholder="Ej. Entrega_Basica_Arquitectura">
+                </label>
+                <div class="field-lbl" style="margin-top: 10px;">Tipo de Almacenamiento</div>
+                <label class="radio-option">
+                    <input type="radio" name="saveSetTarget" value="revit" checked>
+                    <div>
+                        <strong>Set Nativo de Revit (ViewSheetSet)</strong>
+                        <div class="muted-text">Se guarda dentro del archivo .rvt (compatible con Imprimir/Exportar de Revit).</div>
+                    </div>
+                </label>
+                <label class="radio-option">
+                    <input type="radio" name="saveSetTarget" value="json">
+                    <div>
+                        <strong>Set JSON Local (Portable)</strong>
+                        <div class="muted-text">Se guarda en tu perfil de usuario sin modificar el modelo Revit.</div>
+                    </div>
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary btn-sm" id="btnCancelSaveSet">Cancelar</button>
+                <button class="btn btn-primary btn-sm" id="btnConfirmSaveSet">Guardar Set</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPOVER DE FILTRO POR VALORES ÚNICOS EN COLUMNA -->
+    <div class="col-filter-popover hidden" id="colFilterPopover">
+        <div class="popover-head">
+            <strong id="lblColFilterTitle">Filtrar columna</strong>
+            <button class="btn btn-ghost btn-xs" id="btnClearThisColFilter">Todos</button>
+        </div>
+        <div class="popover-list" id="colFilterValuesList"></div>
+    </div>
+
+    <!-- TOASTS -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

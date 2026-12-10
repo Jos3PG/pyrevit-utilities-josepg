@@ -1,0 +1,11 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PyExporter — Batch Exporter (Revit 2022+) | UtilitiesPG"
+        Height="880" Width="1440"
+        MinHeight="680" MinWidth="1100"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F172A">
+    <Grid>
+        <Border x:Name="WebViewHost" Background="#0F172A"/>
+    </Grid>
+</Window>

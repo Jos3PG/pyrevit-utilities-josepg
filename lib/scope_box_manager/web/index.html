@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scope Box Manager</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <!-- 1. TOP HEADER BAR (SIN ICONOS) -->
+        <header class="top-header">
+            <div class="brand-area">
+                <div>
+                    <h1 class="app-title">Scope Box Manager</h1>
+                    <span class="app-subtitle" id="lblModelInfo">Cargando modelo de Revit...</span>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div class="kpi-strip">
+                    <span class="kpi-pill">Total: <strong id="kpiTotal">0</strong></span>
+                    <span class="kpi-pill">En uso: <strong id="kpiUsed">0</strong></span>
+                    <span class="kpi-pill kpi-pill-warn">Huérfanas: <strong id="kpiOrphan">0</strong></span>
+                    <span class="kpi-pill kpi-pill-accent">Marcadas: <strong id="kpiSelected">0</strong></span>
+                </div>
+                <button id="btnToggleBatchBar" class="btn btn-secondary btn-sm">Ocultar Barra</button>
+                <button id="btnRefresh" class="btn btn-header btn-sm">Recargar</button>
+                <button id="btnClose" class="btn btn-secondary btn-sm">Cerrar</button>
+            </div>
+        </header>
+
+        <!-- 2. BARRA SUPERIOR COMPACTA DE FILTROS Y ACCIONES -->
+        <section class="top-tools-panel" id="topToolsPanel">
+            <div class="toolbar-row">
+                <div class="filter-group">
+                    <input type="text" id="txtSearch" class="input-control input-sm" placeholder="Buscar por nombre o ID...">
+                    <select id="selFilterWorkset" class="input-control select-sm" title="Filtrar por Subproyecto (Workset)">
+                        <option value="__ALL__">Todos los Worksets</option>
+                    </select>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="chkOnlyOrphans">
+                        Solo huérfanas
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="chkOnlyModified">
+                        Solo modificadas
+                    </label>
+                    <button id="btnClearFilters" class="btn btn-ghost btn-sm">Limpiar filtros</button>
+                </div>
+
+                <div class="quick-actions-group">
+                    <button id="btnSelectAllVisible" class="btn btn-secondary btn-sm">Marcar visibles</button>
+                    <button id="btnSelectNone" class="btn btn-secondary btn-sm">Desmarcar</button>
+                    <span class="v-sep"></span>
+                    <button id="btnAssignViews" class="btn btn-secondary btn-sm" disabled>Asignar a vistas...</button>
+                    <button id="btnMarkDeleteSelected" class="btn btn-danger-outline btn-sm">Eliminar</button>
+                    <button id="btnUnmarkDeleteSelected" class="btn btn-ghost btn-sm">Restaurar</button>
+                    <button id="btnPurgeOrphans" class="btn btn-danger-outline btn-sm" title="Marca para eliminar todas las Scope Boxes sin vistas, rejillas ni niveles asociados">Purgar huérfanas</button>
+                    <button id="btnExportCsv" class="btn btn-secondary btn-sm">Exportar CSV</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEPARADOR HORIZONTAL ARRASTRABLE BAJO HERRAMIENTAS -->
+        <div class="h-resizer" id="topToolsResizer" title="Arrastra verticalmente para ajustar la altura del panel superior"></div>
+
+        <!-- 3. WORKSPACE DIVIDIDO: TABLA (IZQUIERDA) | RESIZER VERTICAL | VISOR 3D + INSPECTOR (DERECHA) -->
+        <main class="main-split" id="mainSplitContainer">
+            <!-- PANEL IZQUIERDO: TABLA EXCEL-LIKE -->
+            <section class="left-pane" id="leftPane">
+                <div class="pane-header">
+                    <span class="pane-title">Listado de Scope Boxes (<span id="lblVisibleCount">0</span>)</span>
+                    <span class="pane-hint">Edición directa estilo Excel (Supr borra, Ctrl+C/V, Workset en lote al seleccionar filas)</span>
+                </div>
+                <div class="table-scroll" id="tableContainer" tabindex="0">
+                    <table class="data-table" id="scopeTable">
+                        <thead>
+                            <tr>
+                                <th class="col-check"><input type="checkbox" id="chkHeaderAll" title="Marcar / desmarcar visibles"></th>
+                                <th class="sortable" data-sort="name" style="width: 220px;">Nombre <span class="sort-ind"></span><span class="col-resizer"></span></th>
+                                <th class="sortable" data-sort="workset_name" style="width: 160px;">Workset <span class="sort-ind"></span><span class="col-resizer"></span></th>
+                                <th class="sortable" data-sort="id" style="width: 82px;">ID <span class="sort-ind"></span><span class="col-resizer"></span></th>
+                                <th class="sortable" data-sort="dimensions" style="width: 145px;">Dim. (m) <span class="sort-ind"></span><span class="col-resizer"></span></th>
+                                <th class="sortable" data-sort="usage_count" style="width: 120px;">Uso en modelo <span class="sort-ind"></span><span class="col-resizer"></span></th>
+                            </tr>
+                        </thead>
+                        <tbody id="scopeTableBody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- SEPARADOR VERTICAL ARRASTRABLE -->
+            <div class="v-resizer" id="mainVerticalResizer" title="Arrastra horizontalmente para ajustar el ancho entre la tabla y el visor 3D"></div>
+
+            <!-- PANEL DERECHO: VISOR 3D INTERACTIVO + INSPECTOR -->
+            <section class="right-pane" id="rightPane">
+                <!-- ZONA SUPERIOR: VISOR 3D CANVAS -->
+                <div class="preview-pane" id="previewPane">
+                    <div class="pane-header preview-toolbar">
+                        <div class="camera-buttons">
+                            <span class="pane-title">Previsualización Espacial</span>
+                            <button class="btn btn-xs btn-cam active" data-cam="iso">Isométrica</button>
+                            <button class="btn btn-xs btn-cam" data-cam="top">Planta</button>
+                            <button class="btn btn-xs btn-cam" data-cam="front">Frontal</button>
+                            <button class="btn btn-xs btn-cam" data-cam="right">Lateral</button>
+                            <button id="btnCamFit" class="btn btn-xs btn-secondary">Encuadrar</button>
+                        </div>
+                        <div class="overlay-toggles">
+                            <label class="checkbox-label"><input type="checkbox" id="chkShowLevels" checked> Niveles</label>
+                            <label class="checkbox-label"><input type="checkbox" id="chkShowGrids" checked> Rejillas</label>
+                            <label class="checkbox-label"><input type="checkbox" id="chkShowLabels" checked> Etiquetas</label>
+                            <label class="checkbox-label accent-check"><input type="checkbox" id="chkPreviewSelectedOnly"> Solo seleccionadas</label>
+                        </div>
+                    </div>
+                    <div class="canvas-wrap" id="canvasWrap">
+                        <canvas id="previewCanvas"></canvas>
+                        <div class="canvas-hint">Arrastra para rotar · Shift/Der. para mover · Rueda para zoom · Clic en caja para seleccionar</div>
+                    </div>
+                </div>
+
+                <!-- SEPARADOR HORIZONTAL ARRASTRABLE DENTRO DEL PANEL DERECHO -->
+                <div class="h-resizer h-resizer-inner" id="previewHorizontalResizer" title="Arrastra verticalmente para ajustar el alto entre el visor 3D y el inspector"></div>
+
+                <!-- ZONA INFERIOR: INSPECTOR DE QUÉ ESTÁ HACIENDO LA SCOPE BOX -->
+                <div class="inspector-pane" id="inspectorPane">
+                    <div class="pane-header">
+                        <span class="pane-title" id="lblInspectorTitle">Inspector de Scope Box</span>
+                        <div class="inspector-actions">
+                            <button id="btnAlignSectionBox" class="btn btn-xs btn-secondary" disabled title="Ajusta la Section Box de la vista 3D activa en Revit a esta Scope Box">Alinear Section Box 3D</button>
+                        </div>
+                    </div>
+                    <div class="inspector-body" id="inspectorBody">
+                        <div class="empty-inspector">Selecciona una Scope Box en la tabla o en el visor 3D para inspeccionar su geometría, niveles que atraviesa y vistas dependientes.</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 4. FOOTER DE ACCIONES PRINCIPALES -->
+        <footer class="bottom-footer">
+            <div class="footer-left">
+                <span class="staging-badge" id="lblPendingChanges">Sin cambios pendientes</span>
+                <button id="btnDiscardChanges" class="btn btn-ghost btn-sm" disabled>Descartar cambios</button>
+                <button id="btnApplyChanges" class="btn btn-primary btn-sm" disabled>Aplicar cambios en Revit</button>
+            </div>
+
+            <div class="footer-right">
+                <span class="toolbar-label">Nombre Vista 3D:</span>
+                <input type="text" id="txt3dViewName" class="input-control input-sm view-name-input" value="3D_ScopeBoxes_Isolated" placeholder="Nombre de la vista 3D">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="chkCloseAfter3d">
+                    Cerrar al abrir 3D
+                </label>
+                <button id="btnCreate3dView" class="btn btn-primary">Generar Vista 3D Aislada</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- MODAL INTERNO: ASIGNAR SCOPE BOX A VISTAS -->
+    <div class="modal-backdrop hidden" id="modalAssignViews">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="lblModalAssignTitle">Asignar Scope Box a Vistas</h2>
+                <button id="btnCloseAssignModal" class="btn btn-ghost btn-sm">Cerrar</button>
+            </div>
+            <div class="modal-toolbar">
+                <input type="text" id="txtSearchViews" class="input-control input-sm" placeholder="Filtrar vistas por nombre o tipo...">
+                <button id="btnModalSelectFilteredViews" class="btn btn-secondary btn-sm">Marcar filtradas</button>
+                <button id="btnModalClearViews" class="btn btn-ghost btn-sm">Limpiar</button>
+            </div>
+            <div class="modal-list" id="modalViewsList"></div>
+            <div class="modal-footer">
+                <span class="status-hint" id="lblModalViewsCount">0 vistas seleccionadas</span>
+                <div class="modal-footer-btns">
+                    <button id="btnCancelAssignModal" class="btn btn-secondary btn-sm">Cancelar</button>
+                    <button id="btnConfirmAssignModal" class="btn btn-primary btn-sm">Preparar asignación (Staging)</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="preview3d.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

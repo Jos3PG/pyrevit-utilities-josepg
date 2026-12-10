@@ -30,12 +30,25 @@ Luego recarga pyRevit en Revit (`pyRevit > Reload`).
 ## 🛠️ Herramientas Incluidas
 
 ### 📦 Panel: Export
+* **PyExporter (WebView2 — Revit 2022+)**:
+  * Exportador por lotes multiformato inspirado en DiRoots ProSheets con interfaz moderna de **3 pestañas** en WebView2:
+    * **1. Selección**: Conmutador `Planos | Vistas | Ambos`, gestión de sets (`ViewSheetSet` nativos de Revit y Sets JSON), búsqueda y filtrado directo en la cabecera de cada columna (`+ Columnas` dinámicas), filtro **`Solo marcados`** y constructor visual arrastrable de nomenclatura personalizada a partir de parámetros del modelo, de proyecto y tokens de sistema.
+    * **2. Formato**: Exportación simultánea a **PDF nativo (Revit 2022+ `PDFExportOptions`)**, **DWG y DXF** (con *Export Setups*, versión AutoCAD, coordenadas, Bind/XRefs y limpieza de `.pcp`) e **Imagen** (`PNG`, `JPEG`, `TIFF`, `BMP`), con opción **Ignorar elementos fuera de formato** para evitar recortes/desplazamientos cuando existen anotaciones fuera de la carátula.
+    * **3. Exportar**: Organización automática en subcarpetas por formato/parámetro, opción **Unir en 1 único PDF**, previsualizador dual (cola exacta con detección de colisiones + esquema 2D proporcional y renderizado de miniatura real bajo demanda), barra de progreso en tiempo real y guardado de reportes en **CSV (UTF-8 BOM)** y **HTML**.
 * **CSV Export**:
   * Exportación avanzada de Habitaciones (*Rooms*) y Áreas (*Areas*) a formato CSV.
   * Selector intuitivo de parámetros (parámetros de ejemplar y tipo).
   * Soporte para selección de delimitador (`,`, `;`, `\t`, `|`) y calificador de texto (`"`, `'` o ninguno).
   * Sistema de **Presets** para guardar y reutilizar configuraciones de campos y exportación.
   * Interfaz moderna desarrollada en WPF/XAML con manejo seguro de contexto de Revit API.
+
+### 📐 Panel: Manage
+* **Scope Box Manager (WebView2)**:
+  * Gestor centralizado de **Scope Boxes** (*Cajas de referencia* / `OST_VolumeOfInterest`) con previsualización espacial 3D/2D embebida en la propia ventana.
+  * **Tabla de Gestión y Staging**: Listado con Nombre (editable inline), Workset (selector por fila y cambio en lote), Element ID (copiable), dimensiones reales (`Ancho × Fondo × Alto` incluso con rotación) y conteo de dependencias (`Vistas · Rejillas · Niveles` / indicador *Huérfana*).
+  * **Previsualización 3D Embebida**: Canvas interactivo con rotación orbital, zoom, pan, vistas ortográficas (*Isométrica, Planta, Frontal, Lateral*), superposición de Niveles y Rejillas del modelo, selección bidireccional al clic y modo *Solo seleccionadas*.
+  * **Edición Masiva y Purga Segura**: Renombrado en lote (*Buscar y sustituir, Prefijo, Sufijo*), reasignación masiva de Worksets, *Purga de huérfanas* en 1 clic, asignación masiva a vistas, alineado de *Section Box* en vista 3D activa y exportación a CSV.
+  * **Generar Vista 3D Aislada**: Crea automáticamente una vista 3D isométrica limpia ocultando categorías de modelo, importaciones y anotaciones para aislar únicamente las Scope Boxes seleccionadas.
 
 ### 📋 Panel: Schedules
 * **Key Schedule Manager (WebView2)**:
@@ -56,7 +69,11 @@ Esta extensión sigue las directrices de ingeniería y desacoplamiento de pyRevi
 * **UI Dispatchers (`.pushbutton/script.py`)**: Despachadores ligeros que invocan vistas y controladores sin contener lógica monolítica.
 * **Módulos Reutilizables (`lib/`)**:
   * `lib/revit_queries/`: Consultas optimizadas con `FilteredElementCollector` a nivel C++.
-  * `lib/csv_exporter/`: Controladores de lógica de exportación, presets y ventanas WPF.
+  * `lib/bim_bridge/`: Puente JSON bidireccional `WebView2Bridge` compatible con .NET 4.8 y .NET 8.
+  * `lib/pyexporter/`: Motor de exportación por lotes, detector de carátulas, nomenclatura dinámica, reportes e interfaz WebView2.
+  * `lib/csv_exporter/`: Controladores de lógica de exportación CSV, presets y ventanas WPF.
+  * `lib/scope_box_manager/`: Controlador y visor 3D/2D WebView2 para Scope Boxes.
+  * `lib/key_schedule_manager/`: Controlador y editor estilo Excel WebView2 para Key Schedules.
 * **WebView2 Ready**: Preparado para dashboards modernos basados en WebView2 con protocolo seguro `ExternalEvent`.
 
 ---
