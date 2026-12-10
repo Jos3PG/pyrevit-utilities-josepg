@@ -261,9 +261,31 @@ def execute_export_batch(doc, manifest_tasks, config, progress_callback=None):
                             doc, task.get("element_id"), full_path, pdf_cfg, item_meta=task.get("item_meta")
                         )
                 elif fmt == "DWG":
-                    out_path = export_single_cad(doc, task.get("element_id"), "DWG", full_path, dwg_cfg)
+                    cad_info = {}
+                    out_path = export_single_cad(
+                        doc,
+                        task.get("element_id"),
+                        "DWG",
+                        full_path,
+                        dwg_cfg,
+                        item_meta=task.get("item_meta"),
+                        result_info=cad_info,
+                    )
+                    if cad_info.get("note"):
+                        message = cad_info["note"]
                 elif fmt == "DXF":
-                    out_path = export_single_cad(doc, task.get("element_id"), "DXF", full_path, dxf_cfg)
+                    cad_info = {}
+                    out_path = export_single_cad(
+                        doc,
+                        task.get("element_id"),
+                        "DXF",
+                        full_path,
+                        dxf_cfg,
+                        item_meta=task.get("item_meta"),
+                        result_info=cad_info,
+                    )
+                    if cad_info.get("note"):
+                        message = cad_info["note"]
                 elif fmt == "IMG":
                     out_path = export_single_image(doc, task.get("element_id"), full_path, img_cfg)
                 else:

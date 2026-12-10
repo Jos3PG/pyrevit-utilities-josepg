@@ -18,6 +18,7 @@ from revit_queries.sheets_and_views import (
 )
 from pyexporter.models import preset_manager, report_generator
 from pyexporter.exporters import orchestrator, img_exporter
+from pyexporter.exporters.cad_exporter import find_autocad_core_console
 
 logger = coreutils.logger.get_logger(__file__)
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -83,6 +84,7 @@ class PyExporterWindow(forms.WPFWindow):
     def _build_init_payload(self):
         payload = dict(self.initial_data or {})
         payload["presets_store"] = self.store_data
+        payload["autocad_console_detected"] = bool(find_autocad_core_console())
         return payload
 
     def on_frontend_ready(self):

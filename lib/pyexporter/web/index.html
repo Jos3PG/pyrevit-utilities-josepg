@@ -304,13 +304,14 @@
                                 </label>
                                 <label class="field-lbl">Unidades de Destino
                                     <select id="selCadUnits" class="input-control select-sm">
-                                        <option value="UseSetup">Usar las del Setup</option>
-                                        <option value="Default">Default (Revit)</option>
-                                        <option value="Millimeter">Milímetros (mm)</option>
-                                        <option value="Centimeter">Centímetros (cm)</option>
+                                        <option value="MeterLayout1to1" selected>Metros (m) — Layout 1:1 en mm (AutoCAD)</option>
+                                        <option value="Millimeter">Milímetros (mm) — Layout 1:1</option>
                                         <option value="Meter">Metros (m)</option>
+                                        <option value="Centimeter">Centímetros (cm)</option>
                                         <option value="Inch">Pulgadas (in)</option>
                                         <option value="Foot">Pies (ft)</option>
+                                        <option value="Default">Default (Revit)</option>
+                                        <option value="UseSetup">Usar las del Setup</option>
                                     </select>
                                 </label>
                                 <label class="field-lbl">Base de Coordenadas
@@ -321,9 +322,10 @@
                                 </label>
                                 <label class="field-lbl">Modo de Colores
                                     <select id="selCadColors" class="input-control select-sm">
+                                        <option value="UseSetup">Usar del Setup</option>
                                         <option value="IndexColors">Index Colors (255 AutoCAD)</option>
                                         <option value="TrueColor">True Color (RGB por objeto)</option>
-                                        <option value="SpecifiedInView">Según vista (True Color)</option>
+                                        <option value="SpecifiedInView" selected>Según vista (True Color)</option>
                                     </select>
                                 </label>
                                 <label class="field-lbl">Exportar Sólidos 3D como
@@ -346,6 +348,9 @@
                                 <label class="checkbox-label"><input type="checkbox" id="chkCadHideRefPlanes" checked> Ocultar planos de ref.</label>
                                 <label class="checkbox-label"><input type="checkbox" id="chkCadHideUnrefTags" checked> Ocultar etiquetas sin ref.</label>
                                 <label class="checkbox-label"><input type="checkbox" id="chkCadCleanPcp" checked> Eliminar archivos .pcp</label>
+                            </div>
+                            <div class="info-callout" id="cadLayoutInfoBox">
+                                <strong>Metros + Layout 1:1 en mm:</strong> Exporta Espacio Modelo en metros y ajusta el Layout a escala 1:1 en milímetros mediante AutoCAD (si no está instalado en el puesto, se exporta igualmente en metros sin error).
                             </div>
                         </div>
                     </div>
