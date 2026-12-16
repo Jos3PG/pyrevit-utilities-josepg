@@ -81,10 +81,19 @@ class PyExporterWindow(forms.WPFWindow):
         """Evita cierres accidentales con Escape mientras se filtra o edita."""
         pass
 
+    def _resolve_last_existing_dir(self):
+        """Devuelve la primera ruta reciente guardada que aún exista en disco."""
+        recent_paths = (self.store_data or {}).get("recent_paths") or []
+        for path in recent_paths:
+            if path and os.path.exists(path):
+                return path
+        return ""
+
     def _build_init_payload(self):
         payload = dict(self.initial_data or {})
         payload["presets_store"] = self.store_data
         payload["autocad_console_detected"] = bool(find_autocad_core_console())
+        payload["last_export_dir"] = self._resolve_last_existing_dir()
         return payload
 
     def on_frontend_ready(self):
@@ -260,10 +269,16 @@ class PyExporterWindow(forms.WPFWindow):
             dlg = FolderBrowserDialog()
             dlg.Description = "Selecciona la carpeta raíz de destino para PyExporter"
             current = (payload.get("current_dir") or "").strip()
+            if not (current and os.path.exists(current)):
+                current = self._resolve_last_existing_dir()
             if current and os.path.exists(current):
                 dlg.SelectedPath = current
             if dlg.ShowDialog() == DialogResult.OK:
-                self.bridge.send_message("folder_selected", {"path": dlg.SelectedPath})
+                self.store_data = preset_manager.add_recent_path(dlg.SelectedPath)
+                self.bridge.send_message("folder_selected", {
+                    "path": dlg.SelectedPath,
+                    "presets_store": self.store_data,
+                })
         except Exception as ex:
             logger.error("Error seleccionando carpeta: {}".format(ex))
             self.bridge.send_message("toast", {"type": "error", "message": str(ex)})
